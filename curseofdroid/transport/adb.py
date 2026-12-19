@@ -28,7 +28,8 @@ def parse_devices(text: str) -> list[AdbDevice]:
         if len(parts) < 2:
             continue
         info = dict(p.split(":", 1) for p in parts[2:] if ":" in p)
-        out.append(AdbDevice(parts[0], parts[1], info))
+        state = "no permissions" if parts[1:3] == ["no", "permissions"] else parts[1]
+        out.append(AdbDevice(parts[0], state, info))
     return out
 
 

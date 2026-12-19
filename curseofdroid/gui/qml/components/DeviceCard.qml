@@ -45,7 +45,7 @@ InfoCard {
                     enabled: !backend.busy
                     onClicked: backend.toolsReady ? backend.refresh() : backend.installTools()
                 }
-                AppButton { text: qsTr("View details"); visible: card.identified; onClicked: card.detailsRequested() }
+                AppButton { text: card.identified ? qsTr("View details") : qsTr("Connection help"); onClicked: card.detailsRequested() }
             }
         }
         Rectangle {

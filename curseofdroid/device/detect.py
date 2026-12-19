@@ -32,7 +32,13 @@ def detect(adb_exe, fastboot_exe, runner: Runner = subprocess_runner) -> list[De
         if dev.state == "offline":
             found.append(Detected(dev.serial, "unknown", None, "offline: reconnect the cable"))
             continue
+        if dev.state == "no permissions":
+            found.append(Detected(dev.serial, "unknown", None, "permission: USB access denied"))
+            continue
         mode = _ADB_MODES.get(dev.state, "unknown")
+        if mode == "unknown":
+            found.append(Detected(dev.serial, mode, None, "unsupported: ADB mode does not expose a supported profile"))
+            continue
         if mode == "sideload":  # no shell in sideload mode
             found.append(Detected(dev.serial, mode, DeviceProfile(mode=mode, serial=dev.serial)))
             continue
@@ -42,6 +48,12 @@ def detect(adb_exe, fastboot_exe, runner: Runner = subprocess_runner) -> list[De
         found.append(Detected(dev.serial, mode, profile))
     fb = Fastboot(fastboot_exe, runner)
     for serial, mode in fb.devices():
+        if mode == "no permissions":
+            found.append(Detected(serial, "unknown", None, "permission: USB access denied"))
+            continue
+        if mode not in {"fastboot", "fastbootd"}:
+            found.append(Detected(serial, "unknown", None, "unsupported: Fastboot mode is not recognized"))
+            continue
         one = Fastboot(fastboot_exe, runner, serial=serial)
         m: Mode = "fastbootd" if mode == "fastbootd" else "fastboot"
         found.append(Detected(serial, m, from_fastboot(one.getvar_all(), m, serial)))

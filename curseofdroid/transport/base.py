@@ -32,8 +32,11 @@ def subprocess_runner(args: Sequence[str], timeout: float) -> Result:
 class TransportError(RuntimeError):
     """A read-only probe failed; this is not evidence that no devices exist."""
 
-    def __init__(self, tool: str, operation: str, returncode: int):
+    def __init__(self, tool: str, operation: str, returncode: int, category: str = "probe-failed"):
         self.returncode = returncode
+        self.category = category
+        self.tool = tool
+        self.operation = operation
         super().__init__(f"{tool} {operation} failed (exit {returncode}). "
                          "Check USB authorization, permissions, drivers and platform-tools.")
 
@@ -56,5 +59,14 @@ class Tool:
         """
         result = self.run(*args, timeout=timeout)
         if not result.ok:
-            raise TransportError(type(self).__name__, args[0] if args else "probe", result.returncode)
+            # Classify common failures using internal output, never expose that output or argv to the UI.
+            detail = (result.stderr + "\n" + result.stdout).lower()
+            category = "probe-failed"
+            if any(phrase in detail for phrase in ("no permissions", "permission denied", "access denied", "access is denied")):
+                category = "permission"
+            elif "unauthorized" in detail:
+                category = "unauthorized"
+            elif "device offline" in detail:
+                category = "offline"
+            raise TransportError(type(self).__name__, args[0] if args else "probe", result.returncode, category)
         return result
