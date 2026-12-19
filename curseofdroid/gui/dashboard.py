@@ -8,6 +8,7 @@ from PySide6.QtCore import QCoreApplication, QObject, Property, Signal, Slot
 from ..catalog.providers import ALL_PROVIDERS
 from ..device.detect import detect
 from ..platform.tools import find_tools, install_platform_tools
+from .diagnostics import discover, driver_hint
 from .workers import Job, start
 
 
@@ -22,6 +23,8 @@ class Dashboard(QObject):
         self._state = "idle"
         self._scanned = False
         self._error = ""
+        self._diagnostic_code = ""
+        self._driver_hint = driver_hint()
         self._found = []
         self._selected = -1
         self._preferred_serial = None
@@ -44,6 +47,24 @@ class Dashboard(QObject):
     @Property(str, notify=changed)
     def error(self):
         return self._error
+
+    @Property(str, notify=changed)
+    def diagnosticCode(self):
+        if self._busy:
+            return "working"
+        if self._diagnostic_code:
+            return self._diagnostic_code
+        selected = self.selected_device()
+        if selected and selected.problem:
+            code = selected.problem.split(":", 1)[0]
+            return code if code in {"unauthorized", "offline", "permission", "unsupported"} else "probe-failed"
+        if selected and selected.mode == "sideload":
+            return "sideload"
+        return self._state if self._tools.complete or self._state != "idle" else "missing"
+
+    @Property(str, notify=changed)
+    def driverHint(self):
+        return self._driver_hint
 
     @Property(bool, notify=changed)
     def toolsReady(self):
@@ -108,6 +129,8 @@ class Dashboard(QObject):
         if self._busy:
             return
         self._tools = find_tools()
+        self._driver_hint = driver_hint()
+        self._diagnostic_code = ""
         if 0 <= self._selected < len(self._found):
             self._preferred_serial = self._found[self._selected].serial
         self._found = []
@@ -122,13 +145,22 @@ class Dashboard(QObject):
         self._state = "scanning"
         self._event(self.tr("Read-only USB discovery started."))
         adb, fastboot = self._tools.adb, self._tools.fastboot
-        self._start(lambda _progress: detect(adb, fastboot), self._detected)
+        self._start(lambda _progress: discover(detect, adb, fastboot), self._discovery_finished)
+
+    @Slot(object)
+    def _discovery_finished(self, result):
+        if "devices" in result:
+            self._detected(result["devices"])
+            return
+        self._diagnostic_code = result["code"]
+        self._failed(result["message"])
 
     @Slot(object)
     def _detected(self, found):
         self._busy = False
         self._job = None
         self._found = found
+        self._diagnostic_code = ""
         self._scanned = True
         self._selected = next((i for i, d in enumerate(found) if d.serial == self._preferred_serial), -1)
         if len(found) == 1:
@@ -161,6 +193,7 @@ class Dashboard(QObject):
     @Slot()
     def installTools(self):
         if not self._busy:
+            self._diagnostic_code = ""
             self._event(self.tr("Downloading Google platform-tools over HTTPS."))
             self._start(lambda _p: install_platform_tools(), self._tools_installed)
 
@@ -177,12 +210,11 @@ class Dashboard(QObject):
         self._busy = False
         self._job = None
         self._state = "error"
-        # Tracebacks can include raw transport identifiers. Do not export them to QML.
-        summary = message.split("\n\n", 1)[0]
-        for d in self._found:
-            if d.serial:
-                summary = summary.replace(d.serial, "[device]")
-        self._error = summary
+        if self._diagnostic_code:
+            self._error = message  # Already sanitized by discover().
+        else:
+            self._diagnostic_code = "tool-error"
+            self._error = self.tr("The platform-tools operation failed. Check installation, network and filesystem access.")
         self._found = []
         self._selected = -1
         self._event(self.tr("Operation failed. Check connection and platform-tools."), "error")

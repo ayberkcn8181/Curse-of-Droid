@@ -180,7 +180,7 @@ def test_unauthorized_and_failure_finish_on_gui_thread(app, model, monkeypatch):
     monkeypatch.setattr("curseofdroid.gui.dashboard.detect", fail)
     model.refresh()
     wait_for(app, lambda: not model.busy)
-    assert model.state == "error" and "controlled transport failure" in model.error
+    assert model.state == "error" and "Device discovery failed" in model.error
     assert completed.count() == 1
     assert model.thread() == QApplication.instance().thread()
 

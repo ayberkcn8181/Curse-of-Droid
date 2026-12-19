@@ -18,7 +18,8 @@ def parse_devices(text: str) -> list[tuple[str, str]]:
     for line in text.splitlines():
         parts = line.split()
         if len(parts) >= 2:
-            out.append((parts[0], parts[1]))
+            state = "no permissions" if parts[1:3] == ["no", "permissions"] else parts[1]
+            out.append((parts[0], state))
     return out
 
 

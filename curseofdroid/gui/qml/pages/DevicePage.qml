@@ -24,11 +24,12 @@ ScrollView {
             }
             AppButton { text: qsTr("Refresh"); iconName: "refresh"; enabled: !backend.busy; onClicked: backend.refresh() }
         }
+        ConnectionDiagnostics { Layout.fillWidth: true }
         InfoCard {
             Layout.fillWidth: true
             contentItem: ColumnLayout {
                 spacing: 16
-                UiText { text: backend.error || (Object.keys(view.d).length ? qsTr("Identity & system") : qsTr("No identified device")); font.pixelSize: 19 * theme.scale; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                UiText { text: Object.keys(view.d).length ? qsTr("Identity & system") : qsTr("No identified device"); font.pixelSize: 19 * theme.scale; font.weight: Font.DemiBold; Layout.fillWidth: true }
                 FieldRow { label: qsTr("Manufacturer"); value: view.d.manufacturer || view.d.brand || ""; Layout.fillWidth: true }
                 FieldRow { label: qsTr("Model"); value: view.d.market_name || view.d.model || ""; Layout.fillWidth: true }
                 FieldRow { label: qsTr("Codename"); value: view.d.codename || ""; Layout.fillWidth: true }
