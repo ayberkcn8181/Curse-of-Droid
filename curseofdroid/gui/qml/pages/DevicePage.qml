@@ -54,5 +54,6 @@ ScrollView {
                 UiText { text: qsTr("Properties do not certify installation compatibility. Verify the exact variant, firmware, partition layout and publisher instructions."); secondary: true; Layout.fillWidth: true }
             }
         }
+        SupportProfiles { Layout.fillWidth: true }
     }
 }

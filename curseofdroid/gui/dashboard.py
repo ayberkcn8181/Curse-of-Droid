@@ -7,6 +7,7 @@ from PySide6.QtCore import QCoreApplication, QObject, Property, Signal, Slot
 
 from ..catalog.providers import ALL_PROVIDERS
 from ..device.detect import detect
+from ..device.support import reference_rows
 from ..platform.tools import find_tools, install_platform_tools
 from .workers import Job, start
 
@@ -90,6 +91,14 @@ class Dashboard(QObject):
         if 0 <= self._selected < len(self._found):
             return self._found[self._selected].mode
         return self.tr("No device selected")
+
+    @Property("QVariantList", notify=changed)
+    def supportProfiles(self):
+        selected = self.selected_device()
+        profile = selected.profile if (selected and not selected.problem and not self.busy
+            and selected.serial and selected.profile and selected.profile.serial == selected.serial
+            and sum(d.serial == selected.serial for d in self._found) == 1) else None
+        return reference_rows(profile)
 
     def _event(self, text, status="info"):
         self._events.append(dict(time=datetime.now().astimezone().strftime("%H:%M:%S"),
