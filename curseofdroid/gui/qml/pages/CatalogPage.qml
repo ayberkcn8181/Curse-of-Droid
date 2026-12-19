@@ -7,6 +7,8 @@ ColumnLayout {
     id: page
     required property var catalog
     property bool recovery: false
+    property bool gsi: false
+    signal gsiPlanRequested()
     spacing: 16
     function applyFilters() {
         catalog.setFilters(filter.text, project.currentIndex > 0 ? project.currentText : "",
@@ -15,15 +17,27 @@ ColumnLayout {
     }
     PageHeader {
         Layout.fillWidth: true
-        title: page.recovery ? qsTr("Recovery, with the right context.") : qsTr("Find your next Android.")
-        subtitle: page.recovery ? qsTr("TWRP, OrangeFox and explicitly published LineageOS recovery images. Methods must be checked per device.") : qsTr("Explore the existing ROM provider catalog. A codename match starts the research; it does not certify compatibility.")
+        title: page.gsi ? qsTr("Explore generic system images.") : page.recovery ? qsTr("Recovery, with the right context.") : qsTr("Find your next Android.")
+        subtitle: page.gsi ? qsTr("TrebleDroid builds filtered for the reported ABI and partition layout. Compatibility is not certified.") : page.recovery ? qsTr("TWRP, OrangeFox and explicitly published LineageOS recovery images. Methods must be checked per device.") : qsTr("Explore the existing ROM provider catalog. A codename match starts the research; it does not certify compatibility.")
     }
     InfoCard {
         Layout.fillWidth: true
         padding: 16
         contentItem: ColumnLayout {
             spacing: 10
+            UiText { visible: page.gsi; text: page.gsi ? (page.catalog.browsingBlocker || qsTr("Selected device meets the basic browsing requirements.")) : ""; color: theme.colors.warning; Layout.fillWidth: true }
+            Repeater {
+                model: page.gsi ? page.catalog.fitNotes : []
+                UiText { required property string modelData; text: modelData; secondary: true; Layout.fillWidth: true; font.pixelSize: 12 * theme.scale }
+            }
             RowLayout {
+                visible: page.gsi
+                Layout.fillWidth: true
+                AppButton { objectName: page.gsi ? "searchGsi" : ""; text: qsTr("Find GSI builds"); kind: "primary"; enabled: page.gsi && !page.catalog.busy && !page.catalog.browsingBlocker; onClicked: page.catalog.searchSelected() }
+                AppButton { objectName: page.gsi ? "openGsiPlan" : ""; text: qsTr("Local image plan"); enabled: !installPreview.busy; onClicked: page.gsiPlanRequested() }
+            }
+            RowLayout {
+                visible: !page.gsi
                 Layout.fillWidth: true
                 SearchField {
                     id: codename
@@ -91,11 +105,11 @@ ColumnLayout {
             width: Math.max(200, parent.width - 48)
             visible: page.catalog.rows.length === 0
             spacing: 12
-            UiText { text: page.catalog.state === "idle" ? qsTr("Start with a device codename.") : (page.catalog.busy ? qsTr("Asking the publishers…") : (page.catalog.state === "error" ? qsTr("The sources could not be reached.") : qsTr("No matching results."))); font.pixelSize: 21 * theme.scale; font.weight: Font.DemiBold; Layout.fillWidth: true }
-            UiText { text: page.catalog.state === "idle" ? qsTr("Search manually or use the selected device. Results arrive as each provider finishes.") : qsTr("Check the codename, filters and provider errors. An unavailable source does not prove that no build exists."); secondary: true; Layout.fillWidth: true }
+            UiText { text: page.catalog.state === "idle" ? (page.gsi ? qsTr("Select a device and find GSI builds.") : qsTr("Start with a device codename.")) : (page.catalog.busy ? qsTr("Asking the publishers…") : (page.catalog.state === "error" ? qsTr("The sources could not be reached.") : qsTr("No matching results."))); font.pixelSize: 21 * theme.scale; font.weight: Font.DemiBold; Layout.fillWidth: true }
+            UiText { text: page.catalog.state === "idle" ? (page.gsi ? qsTr("The current device profile determines which images are listed.") : qsTr("Search manually or use the selected device. Results arrive as each provider finishes.")) : qsTr("Check the codename, filters and provider errors. An unavailable source does not prove that no build exists."); secondary: true; Layout.fillWidth: true }
         }
     }
-    UiText { text: qsTr("Open build details to queue a download. Release age and checksum availability do not certify installation compatibility."); secondary: true; font.pixelSize: 11 * theme.scale; Layout.fillWidth: true }
+    UiText { text: page.gsi ? qsTr("Downloads are compressed .img.xz files. Unpack separately, obtain a reviewed manifest for the raw image, then use Local image plan. No flashing is available here.") : qsTr("Open build details to queue a download. Release age and checksum availability do not certify installation compatibility."); secondary: true; font.pixelSize: 11 * theme.scale; Layout.fillWidth: true }
     CatalogDetails { id: details; parent: Overlay.overlay; anchors.centerIn: parent; catalog: page.catalog }
     Connections {
         target: page.catalog

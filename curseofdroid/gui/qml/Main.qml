@@ -28,10 +28,10 @@ ApplicationWindow {
     palette.toolTipBase: theme.colors.elevated
     palette.toolTipText: theme.colors.text
     property string currentPage: "dashboard"
-    readonly property var pageKeys: ["dashboard", "device", "activity", "settings", "roms", "recovery", "downloads", "install"]
-    readonly property var pageTitles: [qsTr("Dashboard"), qsTr("My device"), qsTr("Activity & logs"), qsTr("Settings"), qsTr("ROM library"), qsTr("Recovery manager"), qsTr("Downloads"), qsTr("Installation plan")]
+    readonly property var pageKeys: ["dashboard", "device", "activity", "settings", "roms", "recovery", "downloads", "install", "gsi"]
+    readonly property var pageTitles: [qsTr("Dashboard"), qsTr("My device"), qsTr("Activity & logs"), qsTr("Settings"), qsTr("ROM library"), qsTr("Recovery manager"), qsTr("Downloads"), qsTr("Installation plan"), qsTr("GSI library")]
     onClosing: function(close) {
-        if (backend.busy || romCatalog.busy || recoveryCatalog.busy || downloadManager.busy || installPreview.busy) {
+        if (backend.busy || romCatalog.busy || recoveryCatalog.busy || gsiCatalog.busy || downloadManager.busy || installPreview.busy) {
             close.accepted = false
             toast.show(qsTr("An operation is running. Cancel verification, pause downloads or wait for operations to finish before closing."))
         }
@@ -74,6 +74,7 @@ ApplicationWindow {
                 CatalogPage { catalog: recoveryCatalog; recovery: true }
                 DownloadsPage {}
                 InstallationPage {}
+                CatalogPage { catalog: gsiCatalog; gsi: true; onGsiPlanRequested: { installPreview.setKind("gsi"); window.currentPage = "install" } }
             }
         }
     }
@@ -89,6 +90,7 @@ ApplicationWindow {
     }
     Connections { target: backend; function onNotice(message) { toast.show(message) } }
     Connections { target: romCatalog; function onNotice(message) { toast.show(message) } }
+    Connections { target: gsiCatalog; function onNotice(message) { toast.show(message) } }
     Connections { target: recoveryCatalog; function onNotice(message) { toast.show(message) } }
     Connections { target: downloadManager; function onNotice(message) { toast.show(message) } function onAdded() { window.currentPage = "downloads" } }
     Connections { target: installPreview; function onNotice(message) { toast.show(message) } }

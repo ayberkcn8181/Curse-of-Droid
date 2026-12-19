@@ -26,7 +26,7 @@ Popup {
                 AppButton { objectName: "queueSelectedDownload"; text: qsTr("Download file"); kind: "primary"; visible: !!details.build.direct; enabled: !!details.build.sourceUrl; onClicked: { details.catalog.queueSelected(); details.close() } }
                 AppButton { text: qsTr("Close"); onClicked: details.close() }
             }
-            UiText { text: qsTr("Codename matches are catalog results, not verified installation compatibility."); color: theme.colors.warning; Layout.fillWidth: true }
+            UiText { text: details.build.kind === "gsi" ? qsTr("ABI/layout filtering identifies candidates, not verified installation compatibility.") : qsTr("Codename matches are catalog results, not verified installation compatibility."); color: theme.colors.warning; Layout.fillWidth: true }
             FieldRow { label: qsTr("Device codename"); value: details.build.codename || ""; Layout.fillWidth: true }
             FieldRow { label: qsTr("Device name"); value: details.build.deviceName || ""; Layout.fillWidth: true }
             FieldRow { label: qsTr("Version"); value: details.build.version || ""; Layout.fillWidth: true }
