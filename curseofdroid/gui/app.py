@@ -32,6 +32,7 @@ class Runtime:
             catalog.operationReported.connect(self.dashboard.record_catalog_event)
             catalog.downloadRequested.connect(self.downloads.enqueue)
         self.installation = InstallationPreview(self.dashboard)
+        self.downloads.planRequested.connect(self.installation.importDownload)
         self.installation.operationReported.connect(self.dashboard.record_catalog_event)
         self.windows = []
         if QQuickStyle.name() != "Basic":

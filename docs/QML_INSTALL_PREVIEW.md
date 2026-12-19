@@ -12,7 +12,13 @@ commands, reboots, erases or transfers a package. Device discovery remains the D
 2. Choose ROM ZIP or GSI system image. ROM preview optionally accepts a temporary-boot recovery image
    and one add-on ZIP. Switching type clears previous file selections. Recovery flashing and multiple add-ons
    are not exposed here yet. GSI input must be an unpacked `.img`.
-3. Each selected file needs its own adjacent `<filename>.manifest.json`; see
+3. From Downloads, **Use in plan** imports a completed ROM ZIP or recovery image into its matching
+   field and opens this page. The previous download check, catalog codename, SHA-256 (if supplied),
+   and source URL (without query/fragment) remain visible. Restored downloads need a recheck first.
+   A missing, changed-size or linked file is refused. Catalog targets, expected size and SHA-256
+   must agree with the selected device and installation reference when verification runs. There is
+   no automatic device selection, plan verification or manifest creation.
+   Each selected file needs its own adjacent `<filename>.manifest.json`; see
    [the reference format](INSTALL_PREFLIGHT.md). The page cannot generate a trusted manifest from a local
    hash and does not promote a download-history flag to installation authorization.
 4. Choose whether to include data erase in the proposed steps. This is a planning option, not consent to

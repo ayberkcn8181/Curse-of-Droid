@@ -9,6 +9,7 @@ import threading
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 from PySide6.QtCore import QCoreApplication, QLockFile, QObject, Property, QUrl, Signal, Slot
 from PySide6.QtGui import QDesktopServices
@@ -45,6 +46,7 @@ class DownloadManager(QObject):
     notice = Signal(str)
     added = Signal()
     operationReported = Signal(str)
+    planRequested = Signal(object)
 
     def __init__(self, parent=None, root=None, manifest=None):
         super().__init__(parent if parent is not None else QCoreApplication.instance())
@@ -92,8 +94,39 @@ class DownloadManager(QObject):
                 state=item["state"], done=str(item["done"]), total=str(item["total"] or ""),
                 fraction=min(1, item["done"] / item["total"]) if item["total"] else 0,
                 integrity=item["integrity"], error=item["error"], hashes=", ".join(sorted(s["hashes"])),
-                canCheck=bool(s["hashes"] or s["size"] is not None), active=item["id"] == self._active))
+                canCheck=bool(s["hashes"] or s["size"] is not None), active=item["id"] == self._active,
+                canPlan=self._can_plan(item)))
         return result
+
+    def _can_plan(self, item):
+        source = item["source"]
+        return (not self._closed and item["id"] != self._active and item["state"] == "complete"
+                and (source["kind"], Path(source["filename"]).suffix.lower())
+                in {("rom", ".zip"), ("recovery", ".img")})
+
+    @Slot(str)
+    def preparePlan(self, identifier):
+        """Resolve a completed record, never a path or source supplied by QML."""
+        item = next((i for i in self._items if i["id"] == identifier), None)
+        if item is None or not self._can_plan(item):
+            self.notice.emit(self.tr("Complete or recheck a ROM ZIP or recovery image before using it in a plan."))
+            return
+        try:
+            path = self._path(item)
+            if path.parent.is_symlink() or path.is_symlink() or not path.is_file() or path.stat().st_size != item["done"]:
+                raise VerificationError("Download file changed or disappeared")
+        except (OSError, VerificationError, RuntimeError):
+            item["state"], item["integrity"] = "needs-check", "Not checked"
+            self._save()
+            self.changed.emit()
+            self.notice.emit(self.tr("The download file is unavailable or changed. Recheck it before preparing a plan."))
+            return
+        source = item["source"]
+        url = urlsplit(source["url"])
+        # The display reference omits query strings and fragments; request headers stay private.
+        self.planRequested.emit(dict(path=str(path), kind=source["kind"], project=source["project"],
+            codename=source["codename"], url=urlunsplit((url.scheme, url.netloc, url.path, "", "")),
+            sha256=source["hashes"].get("sha256", "").lower(), size=source["size"], integrity=item["integrity"]))
 
     def _path(self, item):
         s = item["source"]
