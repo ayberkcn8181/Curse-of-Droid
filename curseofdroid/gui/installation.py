@@ -23,6 +23,7 @@ class InstallationPreview(QObject):
     changed = Signal()
     notice = Signal(str)
     operationReported = Signal(str)
+    downloadImported = Signal()
     _progressReceived = Signal(object)  # Python integers: image sizes can exceed Qt's signed 32-bit int.
 
     def __init__(self, dashboard, parent=None):
@@ -30,6 +31,7 @@ class InstallationPreview(QObject):
         self.dashboard = dashboard
         self._kind = "rom"
         self._paths = {"main": "", "recovery": "", "addon": ""}
+        self._download_sources = {}
         self._wipe = True
         self._busy = False
         self._closed = False
@@ -69,6 +71,12 @@ class InstallationPreview(QObject):
 
     @Property("QVariantMap", notify=changed)
     def paths(self): return dict(self._paths)
+
+    @Property("QVariantList", notify=changed)
+    def downloadSources(self):
+        return [dict(role=role, project=source["project"], codename=source["codename"],
+                     url=source["url"], sha256=source["sha256"], integrity=source["integrity"])
+                for role, source in self._download_sources.items()]
 
     @Property("QVariantList", notify=changed)
     def files(self): return list(self._files)
@@ -130,6 +138,7 @@ class InstallationPreview(QObject):
             return
         self._kind = kind
         self._paths = {"main": "", "recovery": "", "addon": ""}
+        self._download_sources.clear()
         self._invalidate(self.tr("Installation type changed. Choose the matching files."))
 
     @Slot(bool)
@@ -152,7 +161,26 @@ class InstallationPreview(QObject):
         value = str(Path(path).absolute()) if path else ""
         if value != self._paths[role]:
             self._paths[role] = value
+            self._download_sources.pop(role, None)
             self._invalidate(self.tr("Files changed. Run verification to create a new plan."))
+
+    @Slot(object)
+    def importDownload(self, source):
+        """Consume the manager's record snapshot. Do not create a reference or authorize execution."""
+        if self._closed or self.busy:
+            self.notice.emit(self.tr("Wait for the current verification to finish before selecting a download."))
+            return
+        if source["kind"] not in {"rom", "recovery"}:
+            return
+        if self._kind != "rom":
+            self._kind = "rom"
+            self._paths = {"main": "", "recovery": "", "addon": ""}
+            self._download_sources.clear()
+        role = "main" if source["kind"] == "rom" else "recovery"
+        self._paths[role] = source["path"]
+        self._download_sources[role] = copy.deepcopy(source)
+        self._invalidate(self.tr("Download selected. Review its reference and verify the plan again."))
+        self.downloadImported.emit()
 
     @Slot()
     def cancel(self):
@@ -172,6 +200,7 @@ class InstallationPreview(QObject):
         selected = self.dashboard.selected_device()
         profile = copy.deepcopy(selected.profile)
         paths, kind, wipe = dict(self._paths), self._kind, self._wipe
+        sources = copy.deepcopy(self._download_sources)
         self._invalidate(self.tr("Reading references and verifying file bytes…"))
         self._generation += 1
         token = self._generation
@@ -189,6 +218,9 @@ class InstallationPreview(QObject):
                     last = now
             try:
                 if cancelled.is_set(): raise VerificationCancelled("file verification cancelled")
+                for source in sources.values():
+                    if source["codename"].lower() not in {d.lower() for d in profile.codenames}:
+                        raise PlanError("Catalog download target does not match the selected device")
                 if kind == "gsi":
                     plan = plan_gsi_install(profile, Path(paths["main"]), wipe_data=wipe)
                 else:
@@ -196,6 +228,13 @@ class InstallationPreview(QObject):
                         recovery=Path(paths["recovery"]) if paths["recovery"] else None,
                         extras=(inspect(Path(paths["addon"]), cancelled=cancelled.is_set),) if paths["addon"] else (), wipe_data=wipe)
                     plan = plan_sideload_install(profile, request)
+                for artifact in plan.artifacts:
+                    role = {"rom": "main", "recovery": "recovery"}.get(artifact.manifest.kind)
+                    if role in sources:
+                        source = sources[role]
+                        if ((source["sha256"] and source["sha256"] != artifact.manifest.sha256)
+                                or (source["size"] is not None and source["size"] != artifact.manifest.size)):
+                            raise PlanError("Installation reference conflicts with catalog download metadata")
                 validate(plan, progress=progress, cancelled=cancelled.is_set)
                 if cancelled.is_set(): raise VerificationCancelled("file verification cancelled")
                 return dict(token=token, plan=plan)

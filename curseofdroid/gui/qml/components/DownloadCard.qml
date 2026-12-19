@@ -41,6 +41,7 @@ InfoCard {
             AppButton { objectName: "resume-" + card.record.id; visible: ["paused", "failed", "missing"].indexOf(card.record.state) >= 0; text: card.record.state === "paused" ? qsTr("Resume") : qsTr("Retry download"); kind: "primary"; onClicked: downloadManager.resume(card.record.id) }
             AppButton { objectName: "recheck-" + card.record.id; visible: ["complete", "needs-check"].indexOf(card.record.state) >= 0; text: card.record.canCheck ? qsTr("Recheck file") : qsTr("Check availability"); onClicked: downloadManager.recheck(card.record.id) }
             AppButton { visible: ["complete", "needs-check"].indexOf(card.record.state) >= 0; text: qsTr("Open folder"); onClicked: downloadManager.openFolder(card.record.id) }
+            AppButton { objectName: "plan-" + card.record.id; visible: card.record.canPlan; text: qsTr("Use in plan"); kind: "primary"; enabled: !installPreview.busy; onClicked: downloadManager.preparePlan(card.record.id) }
             AppButton { visible: !card.record.active; text: qsTr("Remove from history"); onClicked: downloadManager.remove(card.record.id) }
         }
     }

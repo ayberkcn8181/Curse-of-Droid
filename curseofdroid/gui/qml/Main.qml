@@ -91,6 +91,6 @@ ApplicationWindow {
     Connections { target: romCatalog; function onNotice(message) { toast.show(message) } }
     Connections { target: recoveryCatalog; function onNotice(message) { toast.show(message) } }
     Connections { target: downloadManager; function onNotice(message) { toast.show(message) } function onAdded() { window.currentPage = "downloads" } }
-    Connections { target: installPreview; function onNotice(message) { toast.show(message) } }
+    Connections { target: installPreview; function onNotice(message) { toast.show(message) } function onDownloadImported() { window.currentPage = "install" } }
     Connections { target: theme; function onPreferenceError(message) { toast.show(message) } }
 }

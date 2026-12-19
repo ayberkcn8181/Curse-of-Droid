@@ -72,6 +72,18 @@ ScrollView {
                 FileInput { objectName: "installMainFile"; Layout.fillWidth: true; label: installPreview.kind === "rom" ? qsTr("ROM ZIP") : qsTr("Unpacked system image (.img)"); path: installPreview.paths.main; onBrowseRequested: view.browse("main"); onClearRequested: installPreview.setPath("main", "") }
                 FileInput { Layout.fillWidth: true; visible: installPreview.kind === "rom"; label: qsTr("Recovery image (optional, temporary boot)"); path: installPreview.paths.recovery; onBrowseRequested: view.browse("recovery"); onClearRequested: installPreview.setPath("recovery", "") }
                 FileInput { Layout.fillWidth: true; visible: installPreview.kind === "rom"; label: qsTr("Add-on ZIP (optional)"); path: installPreview.paths.addon; onBrowseRequested: view.browse("addon"); onClearRequested: installPreview.setPath("addon", "") }
+                Repeater {
+                    model: installPreview.downloadSources
+                    ColumnLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 5
+                        UiText { text: (modelData.role === "main" ? qsTr("ROM download: ") : qsTr("Recovery download: ")) + modelData.project + " · " + modelData.codename; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                        UiText { text: qsTr("Catalog source: ") + modelData.url; secondary: true; font.pixelSize: 11 * theme.scale; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true }
+                        UiText { text: qsTr("Previous download check: ") + modelData.integrity; secondary: true; font.pixelSize: 11 * theme.scale; Layout.fillWidth: true }
+                        UiText { text: qsTr("Catalog SHA-256: ") + (modelData.sha256 || qsTr("Not provided")); secondary: true; font.pixelSize: 11 * theme.scale; wrapMode: Text.WrapAnywhere; Layout.fillWidth: true }
+                    }
+                }
                 UiText { text: qsTr("Each file needs its own adjacent .manifest.json reference with SHA-256, size, source and explicit device targets. A matching hash checks bytes; it does not authenticate the publisher."); secondary: true; font.pixelSize: 11 * theme.scale; Layout.fillWidth: true }
                 RowLayout {
                     Layout.fillWidth: true

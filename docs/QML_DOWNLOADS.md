@@ -2,7 +2,9 @@
 
 The Downloads route queues direct artifacts selected in ROM/Recovery build details. The existing
 provider parsers and hardened platform.net.download service remain the source of bytes and checks.
-This page does not install, unpack, choose partitions or create flash plans.
+This page does not install, unpack or choose partitions. Use in plan hands a completed ROM ZIP or
+recovery image to the separate [read-only Installation plan](QML_INSTALL_PREVIEW.md) page.
+The existing reviewed manifest and full verification are still required.
 
 ## Data and lifecycle
 
@@ -14,7 +16,7 @@ This page does not install, unpack, choose partitions or create flash plans.
   progress component respects the existing motion preference.
 - TWRP's existing checksum parser runs before image transfer when necessary. SHA-256/legacy/size-only/
   absent checks stay distinct; metadata is not described as a publisher signature or compatibility proof.
-- Pause, Pause all, Resume/Retry, Recheck, Open folder and Remove from history are working actions.
+- Pause, Pause all, Resume/Retry, Recheck, Open folder, Use in plan and Remove from history are working actions.
   Pause is cooperative and waits for an active network request (up to the backend timeout). Normal
   shell close is refused while work is active. Removing history retains final/partial files.
 - History is atomically persisted to download-queue.json in application data, capped at 50 records.
