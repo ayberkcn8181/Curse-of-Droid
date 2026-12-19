@@ -15,20 +15,22 @@ from .catalog import Catalog
 from .dashboard import Dashboard
 from .downloads import DownloadManager
 from .installation import InstallationPreview
+from .gsi import GsiCatalog
 from .theme import ThemeManager
 from .widgets import MainWindow  # Backwards-compatible import for existing integrations and tests.
 
 
 class Runtime:
-    def __init__(self, app, theme=None, dashboard=None, auto_discover=True, rom_catalog=None, recovery_catalog=None, downloads=None):
+    def __init__(self, app, theme=None, dashboard=None, auto_discover=True, rom_catalog=None, recovery_catalog=None, downloads=None, gsi_catalog=None):
         self.app = app
         self.theme = theme if theme is not None else ThemeManager()
         self.dashboard = dashboard if dashboard is not None else Dashboard()
         self.rom_catalog = rom_catalog if rom_catalog is not None else Catalog("rom", self.dashboard)
         self.recovery_catalog = recovery_catalog if recovery_catalog is not None else Catalog("recovery", self.dashboard)
+        self.gsi_catalog = gsi_catalog if gsi_catalog is not None else GsiCatalog(self.dashboard)
         self.downloads = downloads if downloads is not None else DownloadManager(parent=self.dashboard)
         self.downloads.operationReported.connect(self.dashboard.record_catalog_event)
-        for catalog in (self.rom_catalog, self.recovery_catalog):
+        for catalog in (self.rom_catalog, self.recovery_catalog, self.gsi_catalog):
             catalog.operationReported.connect(self.dashboard.record_catalog_event)
             catalog.downloadRequested.connect(self.downloads.enqueue)
         self.installation = InstallationPreview(self.dashboard)
@@ -43,6 +45,7 @@ class Runtime:
         self.engine.rootContext().setContextProperty("autoDiscover", auto_discover)
         self.engine.rootContext().setContextProperty("romCatalog", self.rom_catalog)
         self.engine.rootContext().setContextProperty("recoveryCatalog", self.recovery_catalog)
+        self.engine.rootContext().setContextProperty("gsiCatalog", self.gsi_catalog)
         self.engine.rootContext().setContextProperty("downloadManager", self.downloads)
         self.engine.rootContext().setContextProperty("installPreview", self.installation)
         self.dashboard.legacyRequested.connect(self.open_legacy)

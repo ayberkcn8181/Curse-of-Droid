@@ -33,7 +33,7 @@ Rectangle {
                      {key:"recovery", title:qsTr("Recovery manager"), icon:"shield", ready:true},
                      {key:"install", title:qsTr("Installation plan"), icon:"wand", ready:true},
                      {key:"downloads", title:qsTr("Downloads"), icon:"download", ready:true},
-                     {key:"advanced", title:qsTr("Advanced tools"), icon:"terminal", ready:false},
+                     {key:"gsi", title:qsTr("GSI library"), icon:"layers", ready:true},
                      {key:"activity", title:qsTr("Activity & logs"), icon:"activity", ready:true} ]
             delegate: AppButton {
                 required property var modelData
